@@ -11,6 +11,11 @@ under its version number.
 
 ## [Unreleased]
 
+### Fixed
+- Electricity price chart: the car's charge-level line is no longer jagged. It stays flat
+  while the car is parked and rises in one straight slope while it charges, with the
+  thicker stretch following the line exactly.
+
 ## [0.6.2] - 2026-11-29
 
 Built on Tesserae 0.480.0, from commit `cdc102f`.
