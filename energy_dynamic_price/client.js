@@ -427,33 +427,56 @@ export default function render(shadow, ctx) {
     const ys = (v) => area.bottom - ((area.bottom - area.top) * Math.max(0, Math.min(100, v))) / 100;
     const px = (v) => x.getPixelForValue(v);
     const hist = car.history;
-    const valueAt = (hx) => {
-      for (let k = 1; k < hist.length; k += 1) {
-        if (hist[k][0] >= hx) {
-          const [x0, v0] = hist[k - 1], [x1, v1] = hist[k];
-          return x1 === x0 ? v1 : v0 + ((v1 - v0) * (hx - x0)) / (x1 - x0);
-        }
-      }
-      return hist[hist.length - 1][1];
+    const charging = car.charging || [];
+    // The car reports its level in small, uneven steps. Make it calm: hold the
+    // last value while parked (flat), and while a charge lasts draw one straight
+    // slope from where it started to where it ended.
+    const lastAt = (hx) => {
+      let v = hist[0][1];
+      for (const [x0, v0] of hist) if (x0 <= hx + 1e-6) v = v0;
+      return v;
     };
+    const spans = charging.filter(([a, b]) => b > a);
+    const inSpan = (hx) => spans.some(([a, b]) => hx > a && hx <= b);
+    const marks = [];
+    hist.forEach(([hx, hv]) => {
+      if (!inSpan(hx)) marks.push([hx, hv]);
+    });
+    spans.forEach(([a, b]) => {
+      marks.push([a, lastAt(a - 1e-3)], [b, lastAt(b)]);
+    });
+    marks.sort((m, n) => m[0] - n[0] || 0);
+    const path = [];
+    marks.forEach(([hx, hv], k) => {
+      if (k) {
+        const [px0, pv0] = path[path.length - 1];
+        const ramp = spans.some(([a, b]) => px0 >= a - 1e-6 && hx <= b + 1e-6 && b > a && px0 === a);
+        if (!ramp && pv0 !== hv) path.push([hx, pv0]);
+      }
+      path.push([hx, hv]);
+    });
     c.save();
     c.strokeStyle = ink;
     c.lineJoin = "round";
-    c.lineCap = "butt";
+    c.lineCap = "round";
     c.setLineDash([]);
     c.lineWidth = 3;
     c.beginPath();
-    hist.forEach(([hx, hv], k) => (k ? c.lineTo(px(hx), ys(hv)) : c.moveTo(px(hx), ys(hv))));
+    path.forEach(([hx, hv], k) => (k ? c.lineTo(px(hx), ys(hv)) : c.moveTo(px(hx), ys(hv))));
     c.stroke();
-    // the stretches it was charging, drawn over the line, thick
-    c.lineWidth = 8;
-    for (const [a, b] of car.charging || []) {
-      const inside = hist.filter(([hx]) => hx > a && hx < b);
+    // the stretches it was charging: the same path again, thicker, clipped to
+    // those spans so it follows the line exactly
+    c.lineWidth = 6;
+    c.lineCap = "butt";
+    for (const [a, b] of spans) {
+      c.save();
       c.beginPath();
-      c.moveTo(px(a), ys(valueAt(a)));
-      inside.forEach(([hx, hv]) => c.lineTo(px(hx), ys(hv)));
-      c.lineTo(px(b), ys(valueAt(b)));
+      c.rect(px(a), area.top, px(b) - px(a), area.bottom - area.top);
+      c.clip();
+      c.beginPath();
+      path.forEach(([hx, hv], k) => (k ? c.lineTo(px(hx), ys(hv)) : c.moveTo(px(hx), ys(hv))));
       c.stroke();
+      c.restore();
     }
     if (car.soc != null && Number.isFinite(car.now_x)) {
       c.font = `800 ${Math.round(tickFontSize * 0.95)}px ${family}`;

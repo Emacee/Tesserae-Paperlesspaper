@@ -1,0 +1,14 @@
+{
+  "tesserae_compat": "1.x",
+  "name": "TomTom traffic",
+  "version": "0.1.0",
+  "kind": "data",
+  "description": "Drive times with the traffic of the moment from TomTom's Routing API, for the widgets that show a drive (Agenda, with travel time; Travel time). Give your own free TomTom API key once here. No cell of its own. Without a key, or when TomTom does not answer, those widgets use Waze or OSRM as before.",
+  "icon": "ph-traffic-signal",
+  "supports": {"sizes": []},
+  "requires": ["network:api.tomtom.com"],
+  "settings": [
+    {"name": "api_key", "type": "string", "label": "TomTom API key", "secret": true, "default": "", "help": "Create a free key at developer.tomtom.com (the Routing API is included). The key is kept as a secret and only sent to api.tomtom.com."}
+  ],
+  "render": {"needs_network": true}
+}

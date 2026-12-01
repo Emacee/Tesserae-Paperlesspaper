@@ -24,6 +24,7 @@ PLUGINS = (
     "travel_time",
     "agenda_list",
     "afvalwijzer_core",
+    "tomtom_core",
     "waste_next",
     "weather_today",
     "home_batteries",

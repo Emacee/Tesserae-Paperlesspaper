@@ -379,6 +379,8 @@ def _fetch(
     home = str(options.get("home") or "").strip() or "zone.home"
     extra = _int(options.get("osrm_extra_pct"), 15, 0, 100)
     used_osrm = False
+    used_tomtom = False
+    tomtom = _tomtom() if source in ("auto", "tomtom") else None
     for i, name, eid in people:
         try:
             st = core.get_state(eid) if eid else {}
@@ -386,8 +388,14 @@ def _fetch(
             st = {}
         minutes = _minutes((st or {}).get("state"))
         estimate = False
+        live = False
         work = str(options.get(f"person_{i}_work") or "").strip()
-        if minutes is None and work and source in ("auto", "osrm"):
+        if work and tomtom is not None and tomtom.configured() and (minutes is None or source == "tomtom"):
+            got = tomtom_drive(tomtom, core, home, work, direction, budget, data_dir)
+            if got is not None:
+                minutes, live = got, True
+                used_tomtom = True
+        if minutes is None and work and source in ("auto", "osrm", "tomtom"):
             minutes = osrm_drive(core, home, work, direction, extra, budget, data_dir)
             estimate = minutes is not None
             used_osrm = used_osrm or estimate
@@ -399,11 +407,13 @@ def _fetch(
             "min": round(minutes) if minutes is not None else None,
             "roads": roads(attrs.get("route")) if show_route else [],
             "km": round(float(attrs["distance"])) if isinstance(attrs.get("distance"), (int, float)) else None,
-            "waze": bool(st) and _is_waze(st),
+            "waze": bool(st) and _is_waze(st) and not live,
         }
+        if live:
+            row["tomtom"] = True
         if estimate:
             row["est"] = True
-        base = baseline_for(core, eid, weeks, data_dir, tz) if eid and not estimate else None
+        base = baseline_for(core, eid, weeks, data_dir, tz) if eid and not estimate and not live else None
         if base and minutes is not None:
             normal = normal_at(base["table"], base.get("counts"), local)
             if normal is not None:
@@ -418,7 +428,7 @@ def _fetch(
         "title": title,
         "time": local.strftime("%H:%M"),
         "people": rows,
-        "source": "Waze" if any(r["waze"] and not r.get("est") for r in rows) else ("OSRM" if used_osrm else ""),
+        "source": "TomTom" if used_tomtom else ("Waze" if any(r["waze"] and not r.get("est") for r in rows) else ("OSRM" if used_osrm else "")),
         "est": used_osrm,
         "car": car,
         "layout": layout,
@@ -562,6 +572,23 @@ def osrm_minutes(a: tuple[float, float], b: tuple[float, float], extra_pct: int,
         return None
     _route_cache[(a, b)] = (now + OSRM_TTL_S, base)
     return base * (1 + extra_pct / 100.0)
+
+
+def _tomtom() -> Any:
+    with contextlib.suppress(Exception):
+        from flask import current_app
+
+        return getattr(current_app.config["PLUGIN_REGISTRY"].get("tomtom_core"), "server_module", None)
+    return None
+
+
+def tomtom_drive(tomtom: Any, core: Any, home: str, work: str, direction: str, budget: list[int], data_dir: Path | None) -> float | None:
+    """Minutes between home and a work address in the direction asked, with the traffic of now (TomTom)."""
+    a = position(home, core, budget, data_dir)
+    b = position(work, core, budget, data_dir, near=a) if a else None
+    if not (a and b):
+        return None
+    return tomtom.minutes(a, b) if direction == "work" else tomtom.minutes(b, a)
 
 
 def osrm_drive(core: Any, home: str, work: str, direction: str, extra_pct: int, budget: list[int], data_dir: Path | None) -> float | None:

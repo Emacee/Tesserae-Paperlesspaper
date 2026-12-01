@@ -1,0 +1,36 @@
+{% extends "_base.html" %}
+{% from "_components.html" import card_head, button %}
+{% block title %}TomTom traffic, Tesserae{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <h1><i class="ph-bold ph-traffic-signal" aria-hidden="true"></i> TomTom traffic</h1>
+  <p class="page-blurb">Drive times with the traffic of the moment, for <b>Agenda, with travel time</b> and <b>Travel time</b>. Without a key, or when TomTom does not answer, those widgets use Waze or OSRM. Your key is only sent to api.tomtom.com.</p>
+</div>
+
+<section class="card">
+  {{ card_head('Your TomTom API key', icon_name='key', level=2, blurb='Create a free key at developer.tomtom.com (the Routing API is included) and paste it here. A blank field keeps the key you saved.') }}
+  <form method="post" action="{{ url_for('tomtom_core_admin.set_key') }}" class="form">
+    <div class="field"><label for="tt-key">API key</label><input id="tt-key" name="api_key" type="password" placeholder="{{ 'saved, paste a new one to replace it' if configured else 'paste your key' }}" autocomplete="off"></div>
+    {{ button('Save key', variant='primary', icon='floppy-disk') }}
+  </form>
+  {% if configured %}
+  <form method="post" action="{{ url_for('tomtom_core_admin.set_key') }}" class="form">
+    <input type="hidden" name="clear" value="1">
+    {{ button('Remove key', variant='secondary', icon='trash') }}
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  {{ card_head('Test drive', icon_name='car', level=2, blurb='Utrecht Centraal to Amsterdam Centraal, as TomTom sees the traffic now.') }}
+  {% if not configured %}
+    <p class="muted">Enter your key above.</p>
+  {% elif minutes is not none %}
+    <p><b>{{ minutes }} min</b>, with traffic. The key works.</p>
+  {% else %}
+    <p style="color: var(--danger, #b33)">{{ error }}</p>
+    <p class="muted">A new key can take a few minutes to start working.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -83,7 +83,11 @@
       "choices": [
         {
           "value": "auto",
-          "label": "Waze, and OSRM when Waze does not answer"
+          "label": "TomTom (with a key), then Waze, then OSRM"
+        },
+        {
+          "value": "tomtom",
+          "label": "TomTom, and OSRM when TomTom does not answer"
         },
         {
           "value": "waze",
@@ -94,7 +98,7 @@
           "label": "OSRM only (free, no live traffic)"
         }
       ],
-      "help": "Waze needs the Waze Travel Time integration in Home Assistant and has live traffic. OSRM is a free routing service with no traffic: the drive is then an estimate (≈). It sends your home position and the event locations to OSRM and OpenStreetMap."
+      "help": "TomTom has live traffic and needs your own free key, set once on the TomTom traffic plugin page. Waze needs the Waze Travel Time integration in Home Assistant and has live traffic. OSRM is a free routing service with no traffic: the drive is then an estimate (≈). It sends your home position and the event locations to OSRM and OpenStreetMap."
     },
     {
       "name": "origin",

@@ -136,7 +136,11 @@
       "choices": [
         {
           "value": "auto",
-          "label": "The sensor, and OSRM when it has no value"
+          "label": "The sensor; TomTom (with a key) then OSRM when it has no value"
+        },
+        {
+          "value": "tomtom",
+          "label": "TomTom first (with a key), then the sensor, then OSRM"
         },
         {
           "value": "waze",
@@ -147,7 +151,7 @@
           "label": "OSRM only (work address, no live traffic)"
         }
       ],
-      "help": "OSRM is a free routing service with no live traffic: the drive then shows with a ≈ and without a delay against normal. It is sent your home position and the work address."
+      "help": "TomTom has live traffic and needs your own free key, set once on the TomTom traffic plugin page; it is asked for people with a work address. OSRM is a free routing service with no live traffic: the drive then shows with a ≈ and without a delay against normal. It is sent your home position and the work address."
     },
     {
       "name": "home",

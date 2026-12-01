@@ -346,3 +346,59 @@ def test_calendar_waste_needs_no_plugin_and_no_setup_note() -> None:
     out = run([allday(20, "🍏 GFTE")], waste=FakeWaste(ok=False), show_waste="true", show_travel="false")
     assert out["days"][1]["all_day"][0]["waste"] == "gft" and out["waste_note"] == ""
     assert run([], waste=FakeWaste(ok=False), show_waste="true", show_travel="false")["waste_note"] == "waste_setup"
+
+
+# ----------------------------------------------------------------------
+# TomTom, when it has a key
+# ----------------------------------------------------------------------
+class FakeTomTom:
+    def __init__(self, minutes=27.0, key=True):
+        self.minutes_, self.key, self.calls = minutes, key, []
+
+    def configured(self):
+        return self.key
+
+    def last_error(self):
+        return "403"
+
+    def minutes(self, a, b, depart=None):
+        self.calls.append((a, b, depart))
+        return self.minutes_
+
+
+def run_tt(events, tomtom, core=None, **opts):
+    S._cache.clear()
+    return S._fetch({"timezone": "Europe/Amsterdam", **opts}, {}, ctx={}, now=NOW, cal=FakeCal(events), core=core or FakeCore(), tomtom=tomtom)
+
+
+def test_tomtom_comes_first_when_it_has_a_key_and_is_not_an_estimate():
+    core, tt = FakeCore(), FakeTomTom(27.0)
+    out = run_tt([ev(20, 10, "Visit", "Vinkeveen")], tt, core=core)
+    e = out["days"][1]["events"][0]
+    assert e["travel"] == {"min": 27, "leave": "09:28", "est": False} and out["via"] == "tomtom"
+    assert core.calls == []  # Waze was not needed
+    assert tt.calls[0][2] is not None  # a drive days ahead is asked as a prediction
+
+
+def test_a_soon_event_is_asked_for_now_not_as_a_prediction():
+    tt = FakeTomTom()
+    run_tt([ev(19, 8, "Soon", "Vinkeveen")], tt)
+    assert tt.calls[0][2] is None
+
+
+def test_without_a_key_waze_and_osrm_work_as_before():
+    out = run_tt([ev(20, 10, "Visit", "Vinkeveen")], FakeTomTom(key=False), core=FakeCore(minutes=30))
+    assert out["via"] == "waze"
+
+
+def test_when_tomtom_does_not_answer_waze_then_osrm_follow():
+    out = run_tt([ev(20, 10, "Visit", "Vinkeveen")], FakeTomTom(None), core=FakeCore(minutes=30))
+    assert out["via"] == "waze"
+    out = run_tt([ev(20, 10, "Visit", "Vinkeveen")], FakeTomTom(None), core=FakeCore(fail=True))
+    assert out["via"] == "osrm" and out["days"][1]["events"][0]["travel"]["est"] is True
+
+
+def test_tomtom_only_falls_back_to_osrm_and_never_asks_waze():
+    core = FakeCore()
+    out = run_tt([ev(20, 10, "Visit", "Vinkeveen")], FakeTomTom(None), core=core, travel_source="tomtom")
+    assert core.calls == [] and out["via"] == "osrm"

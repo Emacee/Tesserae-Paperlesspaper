@@ -11,6 +11,22 @@ under its version number.
 
 ## [Unreleased]
 
+### Added
+- **TomTom traffic** plugin: drive times with the traffic of the moment from TomTom. Paste
+  your own free API key once on the plugin's page (Settings › Widgets › TomTom traffic) and
+  press save; the page tests it with a drive from Utrecht to Amsterdam. The key is kept as a
+  secret and only sent to TomTom.
+- Agenda, with travel time: *Drive time from* can be *TomTom*. In *auto* it now asks TomTom
+  first when there is a key, then Waze, then OSRM. A drive further ahead is predicted for the
+  time you would leave. Without a key nothing changes.
+- Travel time: a person with a work address gets TomTom's drive with traffic when the sensor
+  has no value (or always, with *TomTom first*), before the OSRM estimate.
+
+### Fixed
+- Electricity price chart: the car's charge-level line is no longer jagged. It stays flat
+  while the car is parked and rises in one straight slope while it charges, with the
+  thicker stretch following the line exactly.
+
 ## [0.6.2] - 2026-11-29
 
 Built on Tesserae 0.480.0, from commit `cdc102f`.
