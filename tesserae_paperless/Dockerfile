@@ -5,7 +5,7 @@
 ARG BUILD_FROM=ghcr.io/dmellok/tesserae:0.480.0
 FROM ${BUILD_FROM}
 
-ARG WIDGETS_REF=cdc102fded479d0e45f8a17fd08536a89a9f7dab
+ARG WIDGETS_REF=41ffdfdaf50bb6855ab8a821ce5ce35fbc55854e
 ARG WIDGETS_REPO=Emacee/Tesserae-Paperlesspaper
 
 USER root
