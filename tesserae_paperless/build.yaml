@@ -7,5 +7,5 @@ build_from:
 args:
   # The commit (or tag) of this repository the image is built from: move it,
   # and bump `version` in config.yaml, so Home Assistant offers the update.
-  WIDGETS_REF: cdc102fded479d0e45f8a17fd08536a89a9f7dab
+  WIDGETS_REF: 41ffdfdaf50bb6855ab8a821ce5ce35fbc55854e
   WIDGETS_REPO: Emacee/Tesserae-Paperlesspaper
