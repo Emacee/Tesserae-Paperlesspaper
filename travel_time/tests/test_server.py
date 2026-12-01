@@ -324,3 +324,41 @@ def test_a_range_in_metres_is_km_and_zero_percent_is_a_value(tmp_path: Path) -> 
     opts = {**OPTS, "layout": "strip", "car_range": "sensor.car_range_m", "car_soc": "sensor.car_soc"}
     out = S._fetch(opts, {}, ctx={"data_dir": str(tmp_path)}, now=at(2, 8), core=FakeCore({**STATES, **CAR_STATES}))
     assert out["car"]["km"] == 230 and out["car"]["soc"] == 0
+
+
+class FakeTomTom:
+    def __init__(self, minutes=50.0, key=True):
+        self.minutes_, self.key, self.calls = minutes, key, []
+
+    def configured(self):
+        return self.key
+
+    def minutes(self, a, b, depart=None):
+        self.calls.append((a, b))
+        return self.minutes_
+
+
+def test_tomtom_fills_in_before_osrm_and_is_live(osrm, tmp_path, monkeypatch) -> None:
+    tt = FakeTomTom(50.0)
+    monkeypatch.setattr(S, "_tomtom", lambda: tt)
+    opts = {**OPTS, "person_1_work": "Euclideslaan 251, Utrecht"}
+    out = S._fetch(opts, {}, ctx={"data_dir": str(tmp_path)}, now=at(2, 8), core=FakeCore(down_states()))
+    a, b = out["people"]
+    assert a["min"] == 50 and a.get("tomtom") is True and "est" not in a
+    assert b["min"] == 41  # a sensor with a value is kept in "auto"
+    assert out["source"] == "TomTom" and not any("osrm" in u for u in osrm)
+    assert tt.calls[0][0] == (52.27, 4.97)  # home first on the way to work
+
+
+def test_tomtom_first_overrides_a_working_sensor_and_a_miss_falls_back(osrm, tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(S, "_tomtom", lambda: FakeTomTom(None))
+    opts = {**OPTS, "person_1_work": "Euclideslaan 251, Utrecht", "travel_source": "tomtom"}
+    out = S._fetch(opts, {}, ctx={"data_dir": str(tmp_path)}, now=at(2, 8), core=FakeCore(down_states()))
+    assert out["people"][0]["min"] == 23 and out["people"][0]["est"] is True  # OSRM
+
+
+def test_without_a_tomtom_key_nothing_changes(osrm, tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(S, "_tomtom", lambda: FakeTomTom(key=False))
+    opts = {**OPTS, "person_1_work": "Euclideslaan 251, Utrecht"}
+    out = S._fetch(opts, {}, ctx={"data_dir": str(tmp_path)}, now=at(2, 8), core=FakeCore(down_states()))
+    assert out["people"][0]["est"] is True and out["source"] == "Waze"

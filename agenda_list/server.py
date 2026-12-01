@@ -316,31 +316,45 @@ def drive_minutes(
     budget: list[int] | None = None,
     data_dir: Path | None = None,
     now: float | None = None,
+    tomtom: Any = None,
+    depart: datetime | None = None,
 ) -> tuple[float | None, str]:
-    """(minutes by car, "waze" or "osrm"), from the cache or the services.
-    source: "waze", "osrm", or "auto" (Waze, and OSRM when Waze does not answer)."""
+    """(minutes by car, "tomtom", "waze" or "osrm"), from the cache or the services.
+    source: "tomtom", "waze", "osrm", or "auto" (TomTom when it has a key, then Waze, then OSRM).
+    tomtom is the TomTom plugin's module; depart is when the drive would start."""
     now = time.time() if now is None else now
     budget = budget if budget is not None else [GEOCODE_PER_FETCH]
-    key = (f"{origin}|{source}|{extra_pct}", destination.strip().lower(), soon)
+    use_tomtom = source in ("auto", "tomtom") and tomtom is not None and tomtom.configured()
+    hour = int(depart.timestamp() // 3600) if (use_tomtom and depart is not None and not soon) else 0
+    key = (f"{origin}|{source}|{extra_pct}|{int(use_tomtom)}|{hour}", destination.strip().lower(), soon)
     with _lock:
         hit = _cache.get(key)
     if hit and hit[0] > now:
         return hit[1], hit[2]
     minutes, via = None, ""
-    if source in ("auto", "waze") and not (source == "auto" and _waze_down[0] > now):
+    a = b = None
+    if use_tomtom:
+        a = home_position(origin, core, budget, data_dir)
+        b = geocode(destination, a, budget, data_dir) if a else None
+        if a and b:
+            minutes = tomtom.minutes(a, b, None if soon else depart)
+            via = "tomtom" if minutes is not None else ""
+        if minutes is None:
+            _why("TomTom: " + (tomtom.last_error() or "no answer"))
+    if minutes is None and source in ("auto", "waze") and not (source == "auto" and _waze_down[0] > now):
         minutes = _waze(core, origin, destination, region, soon) if core is not None else None
         via = "waze" if minutes is not None else ""
         if minutes is None and source == "auto":
             _waze_down[0] = now + WAZE_DOWN_S
-    if minutes is None and source in ("auto", "osrm"):
-        a = home_position(origin, core, budget, data_dir)
+    if minutes is None and source in ("auto", "osrm", "tomtom"):
+        a = a or home_position(origin, core, budget, data_dir)
         if a is None and not any(t.startswith("home") for t in _trace):
             _why(f"home position unknown: {origin}" + ("" if core is not None else " (no Home Assistant Core)"))
-        b = geocode(destination, a, budget, data_dir) if a else None
+        b = b or (geocode(destination, a, budget, data_dir) if a else None)
         if a and b:
             minutes = osrm_minutes(a, b, extra_pct)
             via = "osrm" if minutes is not None else ""
-            if minutes is not None and source == "auto":
+            if minutes is not None and source == "auto" and not use_tomtom:
                 _waze_down[0] = max(_waze_down[0], now + WAZE_DOWN_S)
     if minutes is None and (budget[0] <= 0 and source != "waze"):
         ttl = 60  # looked up later, when the next refresh has budget
@@ -482,7 +496,7 @@ def build_days(
 
 
 def add_travel(
-    rows: list[dict[str, Any]], core: Any, options: dict[str, Any], now: datetime, data_dir: Path | None = None
+    rows: list[dict[str, Any]], core: Any, options: dict[str, Any], now: datetime, data_dir: Path | None = None, tomtom: Any = None
 ) -> str:
     """Put {"min", "leave", "est"} on timed events with a location that are
     still to come. Returns where the drives came from: "waze", "osrm", "" (none
@@ -490,7 +504,7 @@ def add_travel(
     origin = str(options.get("origin") or "").strip() or "zone.home"
     region = (str(options.get("region") or "eu").strip() or "eu").lower()  # Home Assistant wants it in lower case
     source = str(options.get("travel_source") or "auto")
-    source = source if source in ("auto", "waze", "osrm") else "auto"
+    source = source if source in ("auto", "tomtom", "waze", "osrm") else "auto"
     extra = _int(options.get("osrm_extra_pct"), 15, 0, 100)
     margin = _int(options.get("margin_min"), 5, 0, 60)
     horizon = _int(options.get("travel_days"), 7, 1, 14)
@@ -508,11 +522,11 @@ def add_travel(
     def one(ev: dict[str, Any]) -> tuple[float | None, str]:
         soon = ev["_start"] - now < timedelta(hours=SOON_H)
         with app_context():  # the worker thread has none of its own
-            return drive_minutes(core, origin, ev["location"], region, soon, source=source, extra_pct=extra, budget=budget, data_dir=data_dir)
+            return drive_minutes(core, origin, ev["location"], region, soon, source=source, extra_pct=extra, budget=budget, data_dir=data_dir, tomtom=tomtom, depart=ev["_start"] - timedelta(minutes=30))
 
     # Waze can be asked in parallel; OpenStreetMap is asked one place a second,
     # so with it in play the asks go one by one.
-    workers = 4 if source == "waze" else 1
+    workers = 4 if source == "waze" else 1  # (TomTom answers fast, but its places come from OpenStreetMap too)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(one, asks))
     vias = set()
@@ -522,7 +536,7 @@ def add_travel(
             ev["travel"] = {"min": math.ceil(minutes), "leave": leave_at(ev["_start"], minutes, margin).strftime("%H:%M"), "est": via == "osrm"}
     if not vias:
         return ""
-    return "osrm" if vias == {"osrm"} else ("waze" if vias == {"waze"} else "mixed")
+    return next(iter(vias)) if len(vias) == 1 else "mixed"
 
 
 # ----------------------------------------------------------------------
@@ -574,6 +588,7 @@ def _fetch(
     cal: Any = None,
     core: Any = None,
     waste: Any = None,
+    tomtom: Any = None,
 ) -> dict[str, Any]:
     del settings
     cal = cal if cal is not None else _plugin("calendar_core")
@@ -605,7 +620,8 @@ def _fetch(
         if core is None and source == "waze":
             travel = "no_core"
         else:
-            via = add_travel(rows, core, options, now, data_dir)
+            tt = tomtom if tomtom is not None else getattr(_plugin("tomtom_core"), "server_module", None)
+            via = add_travel(rows, core, options, now, data_dir, tomtom=tt)
             travel = "unavailable" if via == "" else "ok"
     waste_note = ""
     if show_waste:
