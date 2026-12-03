@@ -11,6 +11,10 @@ under its version number.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-03
+
+Built on Tesserae 0.480.0, from commit `1aafab3`.
+
 ### Changed
 - Agenda and Travel time: a drive of more than an hour shows as hours and minutes
   (*2 u 38 min*) instead of only minutes (*158 min*).
@@ -435,7 +439,8 @@ Built on Tesserae 0.480.0, from commit `ad7e2ba`.
 - Energy, Dynamic Price: EPEX and Tibber electricity prices for today and
   tomorrow.
 
-[Unreleased]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/41ffdfd...master
+[Unreleased]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/1aafab3...master
+[0.7.1]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/41ffdfd...1aafab3
 [0.7.0]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/cdc102f...41ffdfd
 [0.6.2]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/281b802...cdc102f
 [0.6.1]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/b9676ad...281b802
