@@ -9,6 +9,13 @@ function esc(s) {
   }[c]));
 }
 
+// A drive of more than an hour as "2 u 38 min", otherwise "38 min".
+function duration(min, hUnit, mUnit) {
+  const n = Math.round(Number(min));
+  if (!Number.isFinite(n) || n <= 60) return `${min} ${mUnit}`;
+  return `${Math.floor(n / 60)} ${hUnit} ${n % 60} ${mUnit}`;
+}
+
 const PIN = `<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13C6 13 1.5 8.2 1.5 5.3a4.5 4.5 0 019 0C10.5 8.2 6 13 6 13z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="5.3" r="1.6" fill="currentColor"/></svg>`;
 const CAR = `<svg viewBox="0 0 18 14" aria-hidden="true"><path d="M2 10V7l1.6-4A1.5 1.5 0 015 2h8a1.5 1.5 0 011.4 1L16 7v3H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="11" r="1.6" fill="currentColor"/><circle cx="13" cy="11" r="1.6" fill="currentColor"/></svg>`;
 
@@ -114,7 +121,7 @@ export default function render(shadow, ctx) {
     }
     for (const e of d.events || []) {
       const tr = e.travel
-        ? `<div class="al-tr"><div>${CAR}<span>${e.travel.est ? "≈ " : ""}${e.travel.min} ${esc(t("min", "min"))}</span></div><small>${esc(t("leave", "leave"))} ${esc(e.travel.leave)}</small></div>`
+        ? `<div class="al-tr"><div>${CAR}<span>${e.travel.est ? "≈ " : ""}${esc(duration(e.travel.min, t("hours", "h"), t("min", "min")))}</span></div><small>${esc(t("leave", "leave"))} ${esc(e.travel.leave)}</small></div>`
         : "";
       parts.push(`<div class="al-ev"><span class="al-t">${esc(e.start)}</span>
         <div class="al-main"><span class="al-ttl">${esc(e.title)}</span><span class="al-end">${esc(t("until", "until"))} ${esc(e.end)}</span>

@@ -11,6 +11,10 @@ under its version number.
 
 ## [Unreleased]
 
+### Changed
+- Agenda and Travel time: a drive of more than an hour shows as hours and minutes
+  (*2 u 38 min*) instead of only minutes (*158 min*).
+
 ## [0.7.0] - 2026-12-01
 
 Built on Tesserae 0.480.0, from commit `41ffdfd`.

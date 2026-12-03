@@ -8,6 +8,14 @@ function esc(s) {
   }[c]));
 }
 
+// Minutes as the figure and its small unit; over an hour "2 u 38 min".
+// `small` is the opening tag of the unit (it may carry a style).
+function durationHtml(min, hUnit, mUnit, small = "<small>") {
+  const n = Math.round(Number(min));
+  if (!Number.isFinite(n) || n <= 60) return `${esc(min)}${small} ${esc(mUnit)}</small>`;
+  return `${Math.floor(n / 60)}${small} ${esc(hUnit)}</small> ${n % 60}${small} ${esc(mUnit)}</small>`;
+}
+
 const CAR = `<svg viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M5 16V12l2-5h10l2 5v4M3 12h18v5H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="17.5" r="1.8" fill="currentColor"/><circle cx="16.5" cy="17.5" r="1.8" fill="currentColor"/></svg>`;
 
 export default function render(shadow, ctx) {
@@ -74,7 +82,7 @@ export default function render(shadow, ctx) {
           <span class="sb-sub" style="font-size:${small}px">${esc(car.name || t("car", "Car"))}${car.charging ? ` · ${esc(t("charging", "charging"))}` : car.plugged === true ? ` · ${esc(t("plugged", "plugged in"))}` : car.plugged === false ? ` · ${esc(t("unplugged", "not plugged in"))}` : ""}</span></span></div>` : "";
       const personBlocks = people.map((p) => {
         const late = Number(p.late) > 0 ? ` <span class="tt-late" style="font-size:${small * 1.05}px">+${esc(p.late)}</span>` : "";
-        const mins = p.min != null ? `${p.est ? "≈ " : ""}${esc(p.min)}<small style="font-size:${big * 0.4}px"> ${esc(unit)}</small>` : `<small style="font-size:${big * 0.4}px">–</small>`;
+        const mins = p.min != null ? `${p.est ? "≈ " : ""}${durationHtml(p.min, t("hours", "h"), unit, `<small style="font-size:${big * 0.4}px">`)}` : `<small style="font-size:${big * 0.4}px">–</small>`;
         return `<div class="sb"><span class="tt-ini" style="width:${icon}px;height:${icon}px;font-size:${icon * 0.46}px">${esc(p.initial)}</span>
           <span class="sb-tx"><span class="sb-big" style="font-size:${big}px">${mins}${late}</span>
           <span class="sb-sub" style="font-size:${small}px">${esc(p.name)} · ${esc(dirWord)}</span></span></div>`;
@@ -115,7 +123,7 @@ export default function render(shadow, ctx) {
       : p.normal != null ? `<span class="tt-ok" style="font-size:${small}px">${esc(t("normal", "normal"))}</span>` : "";
     const via = p.roads && p.roads.length ? `via ${p.roads.map(esc).join(" · ")}` : "";
     const mins = p.min != null
-      ? `${p.est ? "≈ " : ""}${esc(p.min)}<small> ${esc(unit)}</small>`
+      ? `${p.est ? "≈ " : ""}${durationHtml(p.min, t("hours", "h"), unit)}`
       : `<small>${esc(t("unavailable", "no value"))}</small>`;
     return `<div class="tt-row">
         ${narrow ? "" : `<span class="tt-ini" style="width:${ini}px;height:${ini}px;font-size:${ini * 0.46}px">${esc(p.initial)}</span>`}

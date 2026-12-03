@@ -13,5 +13,6 @@
   "unplugged": "not plugged in",
   "charging": "charging",
   "to_work_short": "to work",
-  "to_home_short": "home"
+  "to_home_short": "home",
+  "hours": "h"
 }

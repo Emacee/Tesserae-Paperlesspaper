@@ -13,5 +13,6 @@
   "unplugged": "nicht angesteckt",
   "charging": "lädt",
   "to_work_short": "zur Arbeit",
-  "to_home_short": "nach Hause"
+  "to_home_short": "nach Hause",
+  "hours": "Std"
 }
