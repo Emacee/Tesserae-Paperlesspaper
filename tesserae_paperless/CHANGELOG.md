@@ -11,6 +11,14 @@ under its version number.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+Built on Tesserae 0.480.0, from commit `21fa220`.
+
+### Added
+- Weather, today: the times of sunrise and sunset, small and grey under the day's high, low
+  and rain.
+
 ## [0.7.0] - 2026-12-01
 
 Built on Tesserae 0.480.0, from commit `41ffdfd`.
@@ -431,7 +439,8 @@ Built on Tesserae 0.480.0, from commit `ad7e2ba`.
 - Energy, Dynamic Price: EPEX and Tibber electricity prices for today and
   tomorrow.
 
-[Unreleased]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/41ffdfd...master
+[Unreleased]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/21fa220...master
+[0.8.0]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/41ffdfd...21fa220
 [0.7.0]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/cdc102f...41ffdfd
 [0.6.2]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/281b802...cdc102f
 [0.6.1]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/b9676ad...281b802

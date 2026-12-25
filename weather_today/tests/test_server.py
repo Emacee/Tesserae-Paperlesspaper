@@ -26,6 +26,7 @@ def raw(now_h: int = 14) -> dict:
         "daily": {
             "time": ["2026-11-02"], "temperature_2m_max": [13.4], "temperature_2m_min": [6.6],
             "precipitation_sum": [1.6], "precipitation_probability_max": [80], "weather_code": [80],
+            "sunrise": ["2026-11-02T07:32"], "sunset": ["2026-11-02T17:08"],
         },
     }
 
@@ -47,6 +48,16 @@ def test_dry_day_leads_with_now() -> None:
     r = raw()
     r["daily"]["weather_code"] = [2]
     assert S.build_view(r, 7, "metric")["now"]["cond"] == "partly_cloudy"
+
+
+def test_sunrise_and_sunset() -> None:
+    v = S.build_view(raw(), 7, "metric")
+    assert (v["sunrise"], v["sunset"]) == ("07:32", "17:08")
+    r = raw()
+    del r["daily"]["sunrise"]  # a forecast cached before the update
+    r["daily"]["sunset"] = ["2026-11-02T00:00"]  # no sunset that day
+    v = S.build_view(r, 7, "metric")
+    assert (v["sunrise"], v["sunset"]) == ("", "")
 
 
 def test_icons() -> None:

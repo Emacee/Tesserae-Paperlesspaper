@@ -1,5 +1,5 @@
 // weather_today: a column. The weather now on top (icon, temperature, what
-// it is like, high / low / rain), the hours of the day below it, one row
+// it is like, high / low / rain, sunrise / sunset), the hours of the day below it, one row
 // each: hour, icon, temperature, a bar for the rain. Past hours are faded;
 // when the rows do not fit, the earliest past ones go first.
 //
@@ -47,6 +47,12 @@ const ICONS = {
   fog: () => cloud(0, -10) + [80, 90].map((y) => `<line x1="22" y1="${y}" x2="78" y2="${y}" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`).join(""),
   storm: () => cloud(0, -8) + `<path d="M50 70 L40 86 H50 L44 100 L62 80 H52 L58 70Z" fill="${SUN}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`,
 };
+// the sun on the horizon, with an arrow up (it rises) or down (it sets)
+function horizon(up, size) {
+  const line = "var(--text-muted, #8a877f)";
+  const arrow = up ? "M12 9V2M8.5 5.5 12 2l3.5 3.5" : "M12 2v7M8.5 5.5 12 9l3.5-3.5";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a6 6 0 0 1 12 0Z" fill="${SUN}"/><path d="M2 21h20M${arrow.slice(1)}" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
 export function iconSvg(name, size) {
   const body = (ICONS[name] || ICONS.cloud)();
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
@@ -72,6 +78,8 @@ export default function render(shadow, ctx) {
     .wt-range { font-weight: 700; }
     .wt-hi { color: var(--accent-1, #b5482a); }
     .wt-lo, .wt-mm { color: ${RAIN}; }
+    .wt-sun { display: flex; justify-content: center; color: var(--text-muted, #8a877f); font-weight: 700; line-height: 1.2; }
+    .wt-sun span { display: inline-flex; align-items: center; gap: .35em; }
     .wt-rule { border-top: 1.5px solid var(--border-subtle, #d6d1c6); }
     .wt-row { display: flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 8px; padding: 0 8px; box-sizing: border-box; }
     .wt-row.now { background: var(--surface-sunken, #ebe7dd); }
@@ -96,6 +104,7 @@ export default function render(shadow, ctx) {
   } catch (_) { /* the ISO date then */ }
   const unit = data.unit || "°";
   const cond = t(`cond_${data.now.cond}`, data.now.cond);
+  const sunTimes = [[true, data.sunrise], [false, data.sunset]].filter(([, at]) => at);
   const head = `
     <div class="wt-head" style="padding-top:${22 * s}px">
       <div class="wt-date" style="font-size:${19 * s}px">${esc(date)}</div>
@@ -107,9 +116,10 @@ export default function render(shadow, ctx) {
         <span class="wt-hi">↑${esc(data.max ?? "–")}°</span> <span class="wt-lo">↓${esc(data.min ?? "–")}°</span>
         · <span class="wt-mm">${esc(String(data.mm ?? 0).replace(".", locale.startsWith("en") ? "." : ","))} ${esc(t("mm", "mm"))}</span>
       </div>
+      ${sunTimes.length ? `<div class="wt-sun" style="font-size:${16 * s}px;height:${20 * s}px;gap:${18 * s}px;margin-top:${8 * s}px">${sunTimes.map(([up, at]) => `<span>${horizon(up, Math.round(19 * s))}${esc(at)}</span>`).join("")}</div>` : ""}
     </div>
-    <div class="wt-rule" style="margin:${22 * s}px ${22 * s}px ${12 * s}px"></div>`;
-  const headH = (22 + 19 + (data.label ? 18 : 0) + 6 + 140 + 112 + 8 + 28 * (cond.length > 18 * (w / 290) ? 2 : 1) + 14 + 25 + 22 + 12) * s;
+    <div class="wt-rule" style="margin:${(sunTimes.length ? 12 : 22) * s}px ${22 * s}px ${12 * s}px"></div>`;
+  const headH = (22 + 19 + (data.label ? 18 : 0) + 6 + 140 + 112 + 8 + 28 * (cond.length > 18 * (w / 290) ? 2 : 1) + 14 + 25 + (sunTimes.length ? 28 + 12 : 22) + 12) * s;
 
   let hours = Array.isArray(data.hours) ? data.hours.slice() : [];
   const avail = h - headH - 12;
