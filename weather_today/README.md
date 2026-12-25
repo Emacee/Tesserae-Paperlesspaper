@@ -4,7 +4,8 @@ Today's weather as a column, made for a narrow portrait cell (about 290 px
 wide on a 1200 × 1600 paperlesspaper L):
 
 - On top: the date, the weather now (icon, temperature, what it is like),
-  the day's high and low and its rain in mm. On a day with rain the
+  the day's high and low and its rain in mm, and the times of sunrise and
+  sunset. On a day with rain the
   headline is the day's weather (*Showers, sunny spells*), otherwise what it
   is now.
 - Below: one row per hour from the hour you pick (07:00 by default) to

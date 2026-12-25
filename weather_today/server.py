@@ -1,7 +1,7 @@
 """weather_today: today's weather as a column, for a narrow portrait cell.
 
 On top the date, the weather now (icon, temperature, what it is like), the
-day's high and low and its rain in mm; under it one row per hour for the
+day's high and low, its rain in mm, sunrise and sunset; under it one row per hour for the
 rest of the day: icon, temperature and a bar for the rain in that hour.
 Hours gone by stay, faded, from the first hour asked for.
 
@@ -130,11 +130,20 @@ def build_view(raw: dict[str, Any], from_hour: int, units: str) -> dict[str, Any
         "max": _round(day0("temperature_2m_max")),
         "min": _round(day0("temperature_2m_min")),
         "mm": round(_num(day0("precipitation_sum")) or 0.0, 1),
+        "sunrise": _clock(day0("sunrise")),
+        "sunset": _clock(day0("sunset")),
         "p_max": int(day0("precipitation_probability_max") or 0),
         "hours": hours,
         "unit": "°F" if units == "imperial" else "°",
         "updated": now_iso[11:16],
     }
+
+
+def _clock(iso: Any) -> str:
+    """"08:47" from "2026-12-25T08:47"; "" when the sun does not rise or set
+    that day (Open-Meteo then gives midnight or nothing)."""
+    at = iso[11:16] if isinstance(iso, str) else ""
+    return "" if at == "00:00" else at
 
 
 def _round(v: Any) -> int | None:
@@ -168,7 +177,7 @@ def _fetch(options: dict[str, Any], settings: dict[str, Any], *, ctx: dict[str, 
             "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 1,
             "current": "temperature_2m,weather_code,is_day",
             "hourly": "temperature_2m,precipitation,precipitation_probability,weather_code,is_day",
-            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code",
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code,sunrise,sunset",
             "temperature_unit": "fahrenheit" if units == "imperial" else "celsius",
         })
         try:

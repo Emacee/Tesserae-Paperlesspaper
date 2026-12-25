@@ -11,6 +11,10 @@ under its version number.
 
 ## [Unreleased]
 
+### Added
+- Weather, today: the times of sunrise and sunset, small and grey under the day's high, low
+  and rain.
+
 ## [0.7.0] - 2026-12-01
 
 Built on Tesserae 0.480.0, from commit `41ffdfd`.

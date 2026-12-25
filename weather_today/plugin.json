@@ -1,9 +1,9 @@
 {
   "tesserae_compat": "1.x",
   "name": "Weather, Today",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "widget",
-  "description": "Today's weather as a column for a narrow (portrait) cell: the weather now with the day's high, low and rain, and below it every hour of the rest of the day with its icon, temperature and a bar for the rain. Hours gone by stay, faded. Open-Meteo, no key.",
+  "description": "Today's weather as a column for a narrow (portrait) cell: the weather now with the day's high, low, rain, sunrise and sunset, and below it every hour of the rest of the day with its icon, temperature and a bar for the rain. Hours gone by stay, faded. Open-Meteo, no key.",
   "icon": "ph-cloud-sun",
   "category": "weather",
   "locales": [
