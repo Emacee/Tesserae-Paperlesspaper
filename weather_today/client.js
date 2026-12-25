@@ -49,9 +49,8 @@ const ICONS = {
 };
 // the sun on the horizon, with an arrow up (it rises) or down (it sets)
 function horizon(up, size) {
-  const line = "var(--text-muted, #8a877f)";
   const arrow = up ? "M12 9V2M8.5 5.5 12 2l3.5 3.5" : "M12 2v7M8.5 5.5 12 9l3.5-3.5";
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a6 6 0 0 1 12 0Z" fill="${SUN}"/><path d="M2 21h20M${arrow.slice(1)}" fill="none" stroke="${line}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a6 6 0 0 1 12 0Z" fill="${SUN}"/><path d="M2 21h20M${arrow.slice(1)}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 export function iconSvg(name, size) {
   const body = (ICONS[name] || ICONS.cloud)();
@@ -75,16 +74,17 @@ export default function render(shadow, ctx) {
     .wt-place { color: var(--text-muted, #8a877f); font-weight: 700; }
     .wt-temp { font-weight: 800; letter-spacing: -.04em; line-height: 1; }
     .wt-cond { font-weight: 700; line-height: 1.2; }
-    .wt-range { font-weight: 700; }
+    /* small text is black and heavy: thin grey or coloured strokes fade away on e-paper */
+    .wt-range { font-weight: 800; white-space: nowrap; }
     .wt-hi { color: var(--accent-1, #b5482a); }
-    .wt-lo, .wt-mm { color: ${RAIN}; }
-    .wt-sun { display: flex; justify-content: center; color: var(--text-muted, #8a877f); font-weight: 700; line-height: 1.2; }
+    .wt-lo { color: ${RAIN}; }
+    .wt-sun { display: flex; justify-content: center; white-space: nowrap; font-weight: 800; line-height: 1.2; }
     .wt-sun span { display: inline-flex; align-items: center; gap: .35em; }
     .wt-rule { border-top: 1.5px solid var(--border-subtle, #d6d1c6); }
     .wt-row { display: flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 8px; padding: 0 8px; box-sizing: border-box; }
     .wt-row.now { background: var(--surface-sunken, #ebe7dd); }
     .wt-row.past { opacity: .42; }
-    .wt-h { color: var(--text-muted, #8a877f); }
+    .wt-h { font-weight: 800; }
     .wt-t { text-align: right; font-weight: 800; }
     .wt-bar { flex: 1 1 auto; position: relative; height: 12px; margin-left: 8px; }
     .wt-bar span { position: absolute; left: 0; top: 0; height: 100%; border-radius: 3px; background: ${RAIN}; }
@@ -112,14 +112,14 @@ export default function render(shadow, ctx) {
       <div style="display:flex;justify-content:center;margin-top:${6 * s}px">${iconSvg(data.now.icon, Math.round(140 * s))}</div>
       <div class="wt-temp" style="font-size:${112 * s}px">${esc(data.now.t ?? "–")}${esc(unit)}</div>
       <div class="wt-cond" style="font-size:${23 * s}px;margin:${8 * s}px ${12 * s}px 0">${esc(cond)}</div>
-      <div class="wt-range" style="font-size:${21 * s}px;margin-top:${14 * s}px">
-        <span class="wt-hi">↑${esc(data.max ?? "–")}°</span> <span class="wt-lo">↓${esc(data.min ?? "–")}°</span>
-        · <span class="wt-mm">${esc(String(data.mm ?? 0).replace(".", locale.startsWith("en") ? "." : ","))} ${esc(t("mm", "mm"))}</span>
+      <div class="wt-range" style="font-size:${22 * s}px;margin-top:${14 * s}px">
+        <span class="wt-hi">↑</span>${esc(data.max ?? "–")}° <span class="wt-lo">↓</span>${esc(data.min ?? "–")}°
+        · ${esc(String(data.mm ?? 0).replace(".", locale.startsWith("en") ? "." : ","))} ${esc(t("mm", "mm"))}
       </div>
-      ${sunTimes.length ? `<div class="wt-sun" style="font-size:${16 * s}px;height:${20 * s}px;gap:${18 * s}px;margin-top:${8 * s}px">${sunTimes.map(([up, at]) => `<span>${horizon(up, Math.round(19 * s))}${esc(at)}</span>`).join("")}</div>` : ""}
+      ${sunTimes.length ? `<div class="wt-sun" style="font-size:${22 * s}px;height:${27 * s}px;gap:${16 * s}px;margin-top:${8 * s}px">${sunTimes.map(([up, at]) => `<span>${horizon(up, Math.round(25 * s))}${esc(at)}</span>`).join("")}</div>` : ""}
     </div>
     <div class="wt-rule" style="margin:${(sunTimes.length ? 12 : 22) * s}px ${22 * s}px ${12 * s}px"></div>`;
-  const headH = (22 + 19 + (data.label ? 18 : 0) + 6 + 140 + 112 + 8 + 28 * (cond.length > 18 * (w / 290) ? 2 : 1) + 14 + 25 + (sunTimes.length ? 28 + 12 : 22) + 12) * s;
+  const headH = (22 + 19 + (data.label ? 18 : 0) + 6 + 140 + 112 + 8 + 28 * (cond.length > 18 * (w / 290) ? 2 : 1) + 14 + 28 + (sunTimes.length ? 35 + 12 : 22) + 12) * s;
 
   let hours = Array.isArray(data.hours) ? data.hours.slice() : [];
   const avail = h - headH - 12;

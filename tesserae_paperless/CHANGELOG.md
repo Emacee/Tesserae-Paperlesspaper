@@ -11,6 +11,10 @@ under its version number.
 
 ## [Unreleased]
 
+### Changed
+- Weather, today: easier to read on e-paper. Sunrise and sunset are larger; those times, the
+  day's high, low and rain, and the hour numbers are now black and bold.
+
 ## [0.8.0] - 2026-12-25
 
 Built on Tesserae 0.480.0, from commit `21fa220`.
