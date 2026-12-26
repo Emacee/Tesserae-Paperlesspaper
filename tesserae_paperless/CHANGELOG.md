@@ -11,6 +11,10 @@ under its version number.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+Built on Tesserae 0.480.0, from commit `f2bf608`.
+
 ### Changed
 - Weather, today: the hours now roll along. The list starts at the current hour (outlined in
   black) and runs on into tomorrow, so hours gone by no longer leave a faded, empty stretch
@@ -455,7 +459,8 @@ Built on Tesserae 0.480.0, from commit `ad7e2ba`.
 - Energy, Dynamic Price: EPEX and Tibber electricity prices for today and
   tomorrow.
 
-[Unreleased]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/b701f3f...master
+[Unreleased]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/f2bf608...master
+[0.9.0]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/b701f3f...f2bf608
 [0.8.1]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/21fa220...b701f3f
 [0.8.0]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/41ffdfd...21fa220
 [0.7.0]: https://github.com/Emacee/Tesserae-Paperlesspaper/compare/cdc102f...41ffdfd
