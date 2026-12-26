@@ -1,9 +1,9 @@
 """weather_today: today's weather as a column, for a narrow portrait cell.
 
 On top the date, the weather now (icon, temperature, what it is like), the
-day's high and low, its rain in mm, sunrise and sunset; under it one row per hour for the
-rest of the day: icon, temperature and a bar for the rain in that hour.
-Hours gone by stay, faded, from the first hour asked for.
+day's high and low, its rain in mm, sunrise and sunset; under it one row per
+hour from the current one on, past midnight into tomorrow: icon, temperature
+and a bar for the rain in that hour.
 
 Data from Open-Meteo (no key), cached for ten minutes per place.
 """
@@ -21,6 +21,7 @@ from typing import Any
 CACHE_TTL_S = 600
 STALE_OK_S = 3 * 3600  # an older forecast, shown when Open-Meteo does not answer
 HTTP_TIMEOUT_S = 8
+HOURS_AHEAD = 24  # rows sent, the current hour included; the cell shows what fits
 USER_AGENT = "tesserae-widget-weather-today/0.1 (+https://github.com/Emacee/Tesserae-Paperlesspaper)"
 
 # WMO weather code -> (condition, has a night form)
@@ -81,39 +82,50 @@ def _cached(path: Path, max_age_s: float = CACHE_TTL_S) -> dict[str, Any] | None
         return None
 
 
-def build_view(raw: dict[str, Any], from_hour: int, units: str) -> dict[str, Any]:
+def local_now(raw: dict[str, Any]) -> str:
+    """The time at the place ("2026-12-26T21:44"), so that a cached forecast
+    still starts at the current hour; "" when the answer names no offset."""
+    offset = _num(raw.get("utc_offset_seconds"))
+    if offset is None:
+        return ""
+    return time.strftime("%Y-%m-%dT%H:%M", time.gmtime(time.time() + offset))
+
+
+def build_view(raw: dict[str, Any], units: str, now_iso: str = "") -> dict[str, Any]:
     """The page from Open-Meteo's answer (``timezone=auto``, so its times are
-    the place's own)."""
+    the place's own), as seen at ``now_iso`` (default: the answer's own time)."""
     cur = raw.get("current") or {}
     hourly = raw.get("hourly") or {}
     daily = raw.get("daily") or {}
-    now_iso = str(cur.get("time") or "")
-    today = now_iso[:10] or (str((daily.get("time") or [""])[0]))
-    now_h = int(now_iso[11:13]) if len(now_iso) >= 13 and now_iso[11:13].isdigit() else 0
+    updated = str(cur.get("time") or "")
+    days = [str(d) for d in daily.get("time") or []]
+    now_iso = now_iso or updated or f"{days[0] if days else ''}T00:00"
+    today = now_iso[:10]
 
     hours = []
     times = hourly.get("time") or []
     for i, iso in enumerate(times):
-        if not isinstance(iso, str) or iso[:10] != today:
+        if not isinstance(iso, str) or iso[:13] < now_iso[:13]:
             continue
-        h = int(iso[11:13])
-        if h < from_hour:
-            continue
+        if len(hours) == HOURS_AHEAD:
+            break
         cond = condition((hourly.get("weather_code") or [None] * len(times))[i])
         is_day = bool((hourly.get("is_day") or [1] * len(times))[i])
         hours.append({
-            "h": h,
+            "day": iso[:10],
+            "h": int(iso[11:13]),
             "t": _round((hourly.get("temperature_2m") or [None] * len(times))[i]),
             "mm": round(_num((hourly.get("precipitation") or [0] * len(times))[i]) or 0.0, 1),
             "p": int((hourly.get("precipitation_probability") or [0] * len(times))[i] or 0),
             "icon": icon(cond, is_day),
-            "past": h < now_h,
-            "now": h == now_h,
+            "now": iso[:13] == now_iso[:13],
         })
+
+    at = days.index(today) if today in days else 0
 
     def day0(key: str) -> Any:
         vals = daily.get(key) or []
-        return vals[0] if vals else None
+        return vals[at] if len(vals) > at else None
 
     day_cond = condition(day0("weather_code"))
     cur_cond = condition(cur.get("weather_code"))
@@ -135,7 +147,7 @@ def build_view(raw: dict[str, Any], from_hour: int, units: str) -> dict[str, Any
         "p_max": int(day0("precipitation_probability_max") or 0),
         "hours": hours,
         "unit": "°F" if units == "imperial" else "°",
-        "updated": now_iso[11:16],
+        "updated": updated[11:16],
     }
 
 
@@ -162,19 +174,15 @@ def _fetch(options: dict[str, Any], settings: dict[str, Any], *, ctx: dict[str, 
     except (TypeError, ValueError):
         return {"error": "The place has no valid coordinates.", "label": label}
     units = "imperial" if str(options.get("units")) == "imperial" else "metric"
-    try:
-        from_hour = max(0, min(23, int(options.get("from_hour", 7))))
-    except (TypeError, ValueError):
-        from_hour = 7
 
     data_dir = Path(str(ctx.get("data_dir") or "."))
     with contextlib.suppress(OSError):
         data_dir.mkdir(parents=True, exist_ok=True)
-    path = data_dir / f"today_{lat:.3f}_{lon:.3f}_{units}.json"
+    path = data_dir / f"hours_{lat:.3f}_{lon:.3f}_{units}.json"
     raw = _cached(path)
     if raw is None:
         q = urllib.parse.urlencode({
-            "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 1,
+            "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 2,
             "current": "temperature_2m,weather_code,is_day",
             "hourly": "temperature_2m,precipitation,precipitation_probability,weather_code,is_day",
             "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code,sunrise,sunset",
@@ -188,12 +196,12 @@ def _fetch(options: dict[str, Any], settings: dict[str, Any], *, ctx: dict[str, 
             raw = _cached(path, STALE_OK_S)
             if raw is None:
                 return {"error": f"Weather unavailable right now ({type(err).__name__}).", "label": label}
-            view = build_view(raw, from_hour, units)
+            view = build_view(raw, units, local_now(raw))
             view["label"] = label
             return view
         with contextlib.suppress(OSError):
             path.write_text(json.dumps(raw), encoding="utf-8")
-    view = build_view(raw, from_hour, units)
+    view = build_view(raw, units, local_now(raw))
     view["label"] = label
     return view
 
