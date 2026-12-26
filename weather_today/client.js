@@ -1,7 +1,7 @@
 // weather_today: a column. The weather now on top (icon, temperature, what
-// it is like, high / low / rain, sunrise / sunset), the hours of the day below it, one row
-// each: hour, icon, temperature, a bar for the rain. Past hours are faded;
-// when the rows do not fit, the earliest past ones go first.
+// it is like, high / low / rain, sunrise / sunset), the hours from now on below
+// it, one row each: hour, icon, temperature, a bar for the rain. A line with
+// the date marks midnight, where tomorrow begins.
 //
 // The icons are drawn here, in the few inks a colour e-paper panel has:
 // a yellow sun, white clouds with a dark outline, blue rain.
@@ -82,8 +82,12 @@ export default function render(shadow, ctx) {
     .wt-sun span { display: inline-flex; align-items: center; gap: .35em; }
     .wt-rule { border-top: 1.5px solid var(--border-subtle, #d6d1c6); }
     .wt-row { display: flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 8px; padding: 0 8px; box-sizing: border-box; }
-    .wt-row.now { background: var(--surface-sunken, #ebe7dd); }
-    .wt-row.past { opacity: .42; }
+    .wt-row.now { box-shadow: inset 0 0 0 2px ${INK}; }
+    /* takes no height of its own: it lies on the gap between two rows */
+    .wt-day { position: relative; height: 0; }
+    .wt-day > div { position: absolute; left: 0; right: 0; top: -2px; transform: translateY(-50%); display: flex; align-items: center; gap: 7px; }
+    .wt-day i { flex: 1; border-top: 2.5px solid ${INK}; }
+    .wt-day b { background: ${INK}; color: #fff; font-weight: 800; letter-spacing: .03em; line-height: 1.3; text-transform: uppercase; white-space: nowrap; border-radius: 5px; padding: 0 7px; }
     .wt-h { font-weight: 800; }
     .wt-t { text-align: right; font-weight: 800; }
     .wt-bar { flex: 1 1 auto; position: relative; height: 12px; margin-left: 8px; }
@@ -125,14 +129,21 @@ export default function render(shadow, ctx) {
   const avail = h - headH - 12;
   const minRow = 34;
   const fit = Math.max(1, Math.floor(avail / minRow));
-  while (hours.length > fit && hours[0]?.past) hours.shift();
-  hours = hours.slice(0, fit);
+  hours = hours.slice(0, Math.min(fit, 17));
   const rh = Math.min(avail / Math.max(hours.length, 1), 72);
   const fs = Math.max(13, Math.min(21, rh * 0.42, 20 * s));
   const ic = Math.max(20, Math.min(rh - 8, 62));
   const maxMm = Math.max(1.2, ...hours.map((x) => Number(x.mm) || 0));
-  const rows = hours.map((x) => `
-    <div class="wt-row${x.now ? " now" : ""}${x.past ? " past" : ""}" style="height:${rh - 4}px;margin:0 ${12 * s}px 4px;font-size:${fs}px">
+  const dayName = (iso) => {
+    try {
+      return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`)).replace(/[.,]/g, "");
+    } catch (_) { return iso; }
+  };
+  // right under the current hour, that row's outline is the line
+  const dayLine = (x, i) => (i && x.day !== hours[i - 1].day
+    ? `<div class="wt-day" style="margin:0 ${12 * s}px"><div>${hours[i - 1].now ? '<i style="border:0"></i>' : "<i></i>"}<b style="font-size:${Math.max(12, Math.min(17 * s, fs))}px">${esc(dayName(x.day))}</b></div></div>` : "");
+  const rows = hours.map((x, i) => `${dayLine(x, i)}
+    <div class="wt-row${x.now ? " now" : ""}" style="height:${rh - 4}px;margin:0 ${12 * s}px 4px;font-size:${fs}px">
       <span class="wt-h" style="width:${fs * 1.7}px">${String(x.h).padStart(2, "0")}</span>
       ${iconSvg(x.icon, ic)}
       <span class="wt-t" style="width:${fs * 2}px">${esc(x.t ?? "–")}°</span>
